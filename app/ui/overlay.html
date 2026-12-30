@@ -1,0 +1,114 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none;cursor:default}
+#yarn{position:fixed;left:0;top:0;width:96px;height:64px;will-change:transform}#yarn svg{width:100%;height:100%;overflow:visible;display:block}
+[hidden]{display:none!important}
+#yarn,canvas{transition:opacity .25s}.away #yarn,.away .cat-toy,.away.free .pet{opacity:0!important}
+</style></head><body>
+<div id="yarn"><svg viewBox="0 0 96 64">
+<ellipse cx="42" cy="55" rx="28" ry="6" fill="#000" opacity=".12"/>
+<path d="M34 54q12 8 24 2t30 0" fill="none" stroke="#f7f7f2" stroke-width="9" stroke-linecap="round"/><circle cx="32" cy="31" r="28" fill="#f7f7f2"/>
+<path d="M34 54q12 8 24 2t30 0" fill="none" stroke="#e2b54e" stroke-width="3" stroke-linecap="round"/>
+<g id="ball"><circle cx="32" cy="31" r="24" fill="#e2b54e"/><path d="M12 22Q28 10 46 13M9 29Q28 14 51 18M9 36Q24 22 40 20M20 52Q22 32 55 26M27 54Q30 38 55 33M36 54Q39 44 53 41M13 44Q17 34 28 29" fill="none" stroke="#a87b1f" stroke-width="2.1" stroke-linecap="round"/></g></svg></div>
+<script>/*{{SOUNDS}}*/</script>
+<script>/*{{ENGINE}}*/</script>
+<script>/*{{TOYS}}*/</script>
+<script>{
+// 桌面版：滑鼠、點擊、滾輪、打字節奏都由 Rust 送進來（window.I）
+const C = /*{{CONFIG}}*/{}, $ = s => document.querySelector(s), yarn = $('#yarn'), post = v => webkit.messageHandlers.cat.postMessage(v);
+let mine = false, last = 0; setInterval(() => mine && performance.now() - last < 600 && post('hide'), 400); // 畫面有在更新才持續回報；Rust 一陣子沒收到就把系統滑鼠還回去
+let toys = null, home = true, fade = 0, slow = false, wait = 0, raf = 0, paused = false; // home：現在是桌面，不是全螢幕的 app
+const cur = CatCursor.start({ skip: e => toys && (e.button === 0 ? toys.hit(e.clientX, e.clientY) : e.button === 2 && (toys.hit(e.clientX, e.clientY) || onBall())), eco: C.eco, awake: () => kick(), cat: C.cat, size: C.size, sound: C.sound, volume: C.volume, pointer: C.pointer, native: v => { mine = v; post(v ? 'hide' : 'show'); }, x: C.x, y: C.y, snore: () => (home || !cur.free) && post('snore'), free: C.free, area: () => [area[0] + 60, area[1] + 110, area[2] - 60, area[3] - 20], carry: v => post(v ? 'follow' : 'stay'), blocked: (x, y) => want.tower && Math.hypot(x - toys.T.x, (y - toys.T.y) * 1.6) < 130 || ball.on && Math.hypot(x - ball.x - 32, (y - ball.y - 55) * 1.6) < 90 }); if (C.free) post('stay');
+for (const c of document.querySelectorAll('canvas')) c.classList.add('pet'); document.body.classList.toggle('free', C.free);
+addEventListener('contextmenu', e => e.preventDefault()); // 不要跳出網頁選單（裡面的 Reload 會讓貓不見）
+const ball = { x: 0, y: 0, vx: 0, vy: 0, a: 0, held: false, free: false, thrown: 0, on: C.ball }, hand = { x: C.x, y: C.y, vx: 0, vy: 0, t: 0, dx: 0, dy: 0 };
+let area = C.area, mask = 0, down = null, hauling = false, hot = false, reading = null; // reading：正在（或剛剛）框選文字，動物先坐在旁邊
+const pen = () => [area[0], area[1], area[2] - 64, area[3] - 60]; // 左、上、右、下：不進選單列和 Dock
+const nest = () => { const [l, t, r, b] = pen(); return [l + (r - l) * .78, t + (b - t) * .8]; }, place = () => { [ball.x, ball.y] = nest(); ball.vx = ball.vy = 0; }; place(); yarn.hidden = !ball.on;
+const fire = (type, o) => document.body.dispatchEvent(new PointerEvent(type, { clientX: hand.x, clientY: hand.y, pointerType: 'mouse', bubbles: true, ...o }));
+const onBall = () => ball.on && Math.hypot(hand.x - ball.x - 32, hand.y - ball.y - 31) < 30;
+const toy = { on: false, typing: false, keys: [], hit: 0, x: 0, y: 0 }; // x、y：最後一次打字時滑鼠在哪
+
+window.I = {
+  move(x, y) { const t = performance.now(), d = Math.max(8, t - hand.t) / 1000, k = Math.min(1, d * 18); hand.vx += ((x - hand.x) / d - hand.vx) * k; hand.vy += ((y - hand.y) / d - hand.vy) * k; hand.x = x; hand.y = y; hand.t = t; fire('pointermove'); if (!cur.free || mask || hot) kick(); heat(); if (select(x, y)) return; if (down && !cur.free && !ball.held && !toys.held && !hauling && Math.hypot(x - down[0], y - down[1]) > 14) { hauling = true; cur.drag(true); } }, // 拖著檔案或視窗時，貓黏上去
+  held(m) { kick(); const was = mask & 1, is = m & 1; if (m & 2 && !(mask & 2)) toys.right(hand.x, hand.y, onBall() && 'ball'); mask = m; if (is && !was) { down = [hand.x, hand.y, !hot && cur.text]; if (hot && cur.free && cur.touching(hand.x, hand.y)) fire('pointerdown', { button: 0, buttons: 1 }); else if (hot && onBall()) grab(); else if (hot) toys.down(hand.x, hand.y); } if (!is && was) { down = null; if (reading) { reading.done = [hand.x, hand.y]; if (cur.free) relax(); } cur.letgo(); toys.up(); if (ball.held) drop(); if (hauling) { hauling = false; cur.drag(false); } } },
+  click(b) { kick(); if (b === 2 && toys.right(hand.x, hand.y, onBall() && 'ball') || cur.free || reading) return; toy.keys = []; fire('pointerdown', { button: b }); },
+  scroll(dx, dy, push) { const e = new WheelEvent('wheel', { deltaX: dx, deltaY: dy }); e.push = push; window.dispatchEvent(e); },
+  cursor(o) { cur.setCursor(o); },
+  typed(n) { kick(); const t = performance.now(); if (mine && t - hand.t > 400) cur.away(); for (let i = 0; i < Math.min(n, 8); i++) toy.keys.push(t); toy.keys = toy.keys.filter(k => t - k < 2500); toy.x = hand.x; toy.y = hand.y; },
+  snore() { cur.snore(); }, hush() { if (cur.sound.playing?.name === 'snore') cur.hush(); },
+  free(v) { relax(); document.body.classList.toggle('free', v); cur.setFree(v); post(v ? 'stay' : 'follow'); kick(); if (home || !v) sync(); else setTimeout(sync, 280); }, cat(k) { cur.setCat(k); }, size(v) { cur.setSize(v); }, sound(v) { cur.setSound(v); }, volume(k, v) { cur.setVolume(k, v); }, pointer(v) { cur.setPointer(v); }, meow() { cur.play('meow'); },
+  toy(k, v) { kick(); want[k] = v; show(k); }, ball(v) { kick(); want.ball = v; show('ball'); },
+  home(v) { // 切到全螢幕的 app：玩具（還有自由活動的動物）淡出；回到桌面再淡入
+    if (v === home) return; home = v; clearTimeout(fade); const all = () => Object.keys(want).forEach(show);
+    if (v) { sync(); all(); kick(); fade = setTimeout(() => document.body.classList.remove('away'), 40); } else { cur.letgo(); toys.up(); if (ball.held) drop(); if (cur.free) cur.hush(); heat(); document.body.classList.add('away'); fade = setTimeout(() => { all(); sync(); }, 280); }
+  }, area(a) { kick(); area = a; if (!ball.held) place(); if (!toys.held) toys.place(); },
+  state: () => JSON.stringify({ act: cur.cat.act, pos: cur.pos, ball: [ball.x, ball.y], toy: toy.on, typing: toy.typing, free: cur.free, mood: cur.mood, home, paused, hz: rate(), tower: [toys.T.st, Math.round(toys.T.x), Math.round(toys.T.y)], mouse: [toys.M.st, Math.round(toys.M.x), Math.round(toys.M.y)], pick: toys.pick, mine, img: document.querySelector('.cat-dot').className, vol: { ...cur.sound.vol }, audio: cur.sound.state, playing: cur.sound.playing?.name, hot, hauling, text: cur.text, reading: !!reading, park: cur.aside_, w: innerWidth, h: innerHeight })
+};
+const want = { ball: C.ball, tower: C.tower, mouse: C.mouse }; // 使用者想要哪些玩具
+function show(k) { const v = want[k] && home; if (k !== 'ball') return toys.on[k] === v || toys.set(k, v); ball.on = v; yarn.hidden = !v; if (!v) { if (ball.held) drop(); ball.free = false; } }
+function relax() { reading = null; cur.aside(); }
+function select(x, y) { // 按著「I」游標拖＝框選文字：動物到旁邊坐著；放開後，滑鼠離開那裡才回來
+  if (reading && reading.done) { if (!down && Math.hypot(x - reading.done[0], y - reading.done[1]) > 70) relax(); if (!down) return !!reading; }
+  if (!down || !(down[2] = down[2] || !hot && !hauling && cur.text) || ball.held || toys.held || cur.carrying || hauling) return false;
+  if (reading && !reading.done || Math.hypot(x - down[0], y - down[1]) > 5) { reading = { done: null }; cur.aside({ x: down[0], y: down[1] }, { x, y }); } return true;
+}
+function grab() { ball.held = true; ball.back = false; ball.free = false; hand.vx = hand.vy = 0; hand.dx = ball.x - hand.x; hand.dy = ball.y - hand.y; cur.drag(() => { carry(); return { x: ball.x + 32, y: ball.y + 31, r: 24 }; }); }
+function drop() { ball.held = false; cur.drag(false); const m = v => Math.max(-1500, Math.min(1500, v)), live = performance.now() - hand.t < 90; ball.vx = live ? m(hand.vx) : 0; ball.vy = live ? m(hand.vy) : 0; ball.free = Math.hypot(ball.vx, ball.vy) > 120; ball.thrown = performance.now(); }
+function fence() { const [l, t, r, b] = pen(); ball.x = Math.max(l, Math.min(r, ball.x)); ball.y = Math.max(t, Math.min(b, ball.y)); }
+function carry() { ball.x = hand.x + hand.dx; ball.y = hand.y + hand.dy; fence(); }
+
+let rolled = 0, front = false, over = false;
+function collide() {
+  const T = cur.tilt, gx = () => ball.x + 32, gy = () => ball.y + 55, hit = !ball.held && !ball.back && cur.bump(gx(), gy(), 24);
+  if (hit) {
+    let { nx, ny } = hit; const sp = Math.hypot(hit.vx, hit.vy);
+    if (sp > 60) { const k = Math.min(.7, sp / 900); nx += hit.vx / sp * k; ny += hit.vy / sp * k; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; }
+    const steady = onBall() && !hit.strike; if (!steady) { ball.x += nx * hit.depth; ball.y += ny * hit.depth * T; fence(); }
+    let vx = ball.vx, vy = ball.vy / T; const rel = (vx - hit.vx) * nx + (vy - hit.vy) * ny;
+    if (hit.depth && rel < 0 && !steady) { vx -= rel * 1.2 * nx; vy -= rel * 1.2 * ny; }
+    if (hit.strike && toy.on) { // 自己玩：輕輕拍，方向偏向空曠的地方
+      const [l0, t0, r0, b0] = pen(), a = Math.atan2((t0 + b0) / 2 - ball.y, (l0 + r0) / 2 - ball.x), v = 420 + Math.random() * 260, s = Math.random() * 1.6 - .8; let c = hit.hx + Math.cos(a) * .7, d = hit.hy + Math.sin(a) * .7; const l = Math.hypot(c, d) || 1; c /= l; d /= l;
+      if (vx * c + vy * d < v * .6) { vx = (c * Math.cos(s) - d * Math.sin(s)) * v; vy = (c * Math.sin(s) + d * Math.cos(s)) * v; }
+    } else if (hit.strike) { const go = 760 - (vx * hit.hx + vy * hit.hy); if (go > 0) { vx += go * hit.hx; vy += go * hit.hy; } }
+    const l = Math.hypot(vx, vy), m = l > 1150 ? 1150 / l : 1; ball.vx = vx * m; ball.vy = vy * m * T;
+    const left = cur.bump(gx(), gy(), 24); if (left && left.depth > 1) cur.push(-left.nx, -left.ny, left.depth);
+  }
+  const f = cur.behind(gx(), gy()); if (f !== front) { front = f; yarn.style.zIndex = f ? 2147483645 : ''; }
+  over = f && (ball.held || Math.hypot(hand.x + 5 - ball.x - 32, hand.y + 9 - ball.y - 31) < 44);
+}
+function playBall() {
+  if (toy.typing && Math.hypot(hand.x - toy.x, hand.y - toy.y) > 90) toy.keys = []; // 真的去用滑鼠才回來，手碰到一下不算
+  const now = performance.now(), keys = toy.keys, busy = keys.length && now - keys[keys.length - 1] < (toy.typing ? 12000 : 2500) && (toy.typing || keys.length > 3); // 連續打字才算，按一下快速鍵不算
+  const can = !ball.held && !toys.held && !hauling && !cur.clinging && !cur.carrying; toy.typing = !!(can && !cur.free && busy && (toy.typing || now - hand.t > 600));
+  toy.on = toys.play(can && (toy.typing || cur.mood === 'play')) === 'ball' && ball.on; if (!toy.on) return; // 玩哪個玩具由 toys 輪流決定
+  const p = cur.pos, near = Math.hypot(p.x - ball.x - 32, (p.y - ball.y - 51) / cur.tilt) < 26 + 34 * cur.size;
+  if (near && Math.hypot(ball.vx, ball.vy) < 90 && now - toy.hit > 750 && !/^(wake|swap|dizzy)$/.test(cur.cat.act)) { toy.hit = now; cur.play(['left', 'right', 'left', 'right', 'both'][Math.random() * 5 | 0]); }
+}
+toys = CatToys.start({
+  cur, hand, eco: C.eco, root: document.body, on: { tower: C.tower, mouse: C.mouse }, pen: () => [area[0] + 10, area[1] + 20, area[2] - 10, area[3] - 14],
+  ball: { get: () => !ball.on || ball.held || ball.back ? null : { x: ball.x + 32, y: ball.y + 55, vx: ball.vx, vy: ball.vy }, slow(k) { ball.vx *= k; ball.vy *= k; }, home() { ball.back = true; ball.free = false; } }
+});
+addEventListener('pointerdown', e => { if (e.isTrusted && e.button === 2) toys.right(e.clientX, e.clientY, onBall() && 'ball'); }, true); // 輕點兩指有時快到 held 沒看到
+// 省電：沒東西在動就慢慢更新，有動靜馬上恢復；全螢幕又是自由活動時完全停下
+let placed = ''; let brisk = 0; // 剛被叫醒：先維持全速一下，動物還沒開始跑時才不會又睡回去
+function rate() { return !C.eco || performance.now() < brisk || ball.held || ball.back || ball.free || ball.vx || ball.vy || toy.on || cur.carrying || hauling || down ? 60 : toys.rate(); }
+function kick() { brisk = performance.now() + 400; if (!slow || paused) return; slow = false; clearTimeout(wait); cancelAnimationFrame(raf); last = performance.now() - 16; raf = requestAnimationFrame(tick); }
+function sync() { const p = !!C.eco && !home && cur.free; if (p === paused) return; paused = p; cur.pause(p); slow = false; clearTimeout(wait); cancelAnimationFrame(raf); if (!p) { last = performance.now() - 16; raf = requestAnimationFrame(tick); } }
+function heat() { const h = home && (ball.held || toys.held || cur.carrying || (onBall() || toys.hit(hand.x, hand.y) || cur.free && cur.touching(hand.x, hand.y)) && !mask); if (!!h !== hot && !(hot && mask && home)) { hot = !!h; post(h ? 'hot' : 'cold'); } } // 只有滑鼠在球上時視窗才接點擊，其他時候完全穿透
+function tick(now) {
+  if (paused) return; const long = slow, hz = rate(); slow = hz < 60; if (slow) wait = setTimeout(() => { raf = requestAnimationFrame(tick); }, 1000 / hz - 13); else raf = requestAnimationFrame(tick);
+  const dt = Math.min(long ? .25 : .05, (now - last) / 1000 || .016), prey = toys.frame(dt); last = now; heat();
+  playBall(); if (!ball.on) { cur.lure(prey); cur.over(toys.over()); return; }
+  if (ball.held) carry();
+  else if (ball.back) { const [x, y] = nest(), k = 1 - Math.exp(-dt * 8); ball.x += (x - ball.x) * k; ball.y += (y - ball.y) * k; ball.vx = ball.vy = 0; if (Math.hypot(x - ball.x, y - ball.y) < 1) ball.back = false; }
+  else if (ball.vx || ball.vy) {
+    const [l, t, r, b] = pen(), f = Math.exp(-dt * 1.8); ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.vx *= f; ball.vy *= f; if (Math.hypot(ball.vx, ball.vy) < 2) ball.vx = ball.vy = 0;
+    if (ball.x < l || ball.x > r) ball.vx *= -.7; if (ball.y < t || ball.y > b) ball.vy *= -.7; fence();
+  }
+  collide(); if (ball.free && (Math.hypot(ball.vx, ball.vy) < 25 || performance.now() - ball.thrown > 4000)) ball.free = false;
+  cur.lure(toy.on ? { x: ball.x + 32, y: ball.y + 51, pace: 620 } : toys.pick && prey ? prey : ball.free || onBall() && !cur.free ? { x: ball.x + 32, y: ball.y + 51 } : prey); cur.over(over || toys.over());
+  ball.a += (ball.x - rolled) / 24 * 57.3; rolled = ball.x; const put = `translate(${ball.x}px,${ball.y}px)`; if (put !== placed) { placed = put; yarn.style.transform = put; $('#ball').setAttribute('transform', `rotate(${ball.a % 360} 32 31)`); } // 球沒動就不用重畫
+}
+raf = requestAnimationFrame(tick);
+post('ready'); if (C.debug) setInterval(() => post(I.state()), 1000); window.onerror = (...a) => post('error ' + a.slice(0, 3).join(' '));
+}</script></body></html>

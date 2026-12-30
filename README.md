@@ -34,10 +34,28 @@ app 不會出現在 Dock，所有設定都在螢幕右上角的選單列圖示�
 - 不需要任何系統授權，也不會連網。
 - 打字反應只看系統累計的按鍵次數，讀不到你按了什麼鍵。
 
+## 從原始碼編譯
+
+需要 macOS、[Rust](https://rustup.rs) 和 Xcode Command Line Tools。
+
+```bash
+./app/build.sh
+```
+
+完成後，app 會在 `app/dist/貓咪游標.app`。
+
+| 檔案 | 內容 |
+|---|---|
+| `cat-cursor.js` | 動物的動作、繪圖和跟隨滑鼠（Canvas 2D，沒有用其他套件） |
+| `cat-toys.js` | 積木塔、老鼠車和物理碰撞 |
+| `cat-sounds.js` | 貓叫聲和呼嚕聲 |
+| `app/` | Mac app：Rust 主程式（`src/main.rs`）和畫面（`ui/overlay.html`） |
+| `index.html` | 網頁版，直接用瀏覽器打開就能玩 |
+
 ## 聲音來源
 
 [Cat Purr & Meow](https://opengameart.org/content/cat-purr-meow)，作者 Kerzoven，CC0。
 
 ---
 
-**English** — A little animal that chases your mouse pointer on the Mac desktop. Apple silicon only. Download the DMG from [Releases](../../releases/latest) and drag the app to Applications. The app is not notarized, so on first launch go to System Settings → Privacy & Security and click **Open Anyway**. All settings are in the menu bar icon (menus are in Traditional Chinese).
+**English** — A little animal that chases your mouse pointer on the Mac desktop. Apple silicon only. Download the DMG from [Releases](../../releases/latest) and drag the app to Applications. The app is not notarized, so on first launch go to System Settings → Privacy & Security and click **Open Anyway**. All settings are in the menu bar icon (menus are in Traditional Chinese). To build from source, install Rust and run `./app/build.sh`.

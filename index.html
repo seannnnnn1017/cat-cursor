@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>貓咪游標</title>
+<meta name="claude:search" content="一隻簡約剪影小貓追著滑鼠跑的互動頁，可選黑貓、賓士貓、橘貓、白鼬、雪貂、穿山甲，滑鼠也能換成紅色雷射點。貓會追過去撲、點擊揮掌、滾輪翻滾、搖晃時呼嚕或暈倒、休息時捲成一團睡著，打字時自己去玩玩具，也可以切換成自由活動：不跟滑鼠，自己散步、休息、玩球，還能用滑鼠拎起來。大小可以用滑桿調整，也能拖毛線球；還有撞得倒、會自己修復的積木塔，和到處亂跑、會被打扁的老鼠車，玩具可以各自關掉。桌面上有一個能像 Mac 那樣點選、拖曳、打開、快速查看、改名的檔案。灰底、白邊貼紙風、金色圓圈眼。Minimal cat cursor playground, desktop pet, mouse pointer toy.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Noto+Sans+TC:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#eaeaea;--ink:#0a0a0a;--soft:#4d4d4d;--card:#f7f7f2;--gold:#e2b54e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 Figtree,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+#room{position:relative;height:100%;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+header{display:flex;align-items:center;gap:8px;padding:18px max(20px,2.6vw)}
+h1{display:flex;align-items:center;gap:10px;margin:0 auto 0 0;font-size:24px;line-height:1.1;font-weight:700;white-space:nowrap}
+h1 canvas{width:40px;height:40px;flex:none}
+#snd{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+#toybox{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}#toybox svg{width:25px;height:25px}
+#snd svg{width:24px;height:24px}#snd[aria-pressed=false] .w,#snd[aria-pressed=true] .x{display:none}
+#ptr{display:flex;background:var(--card);border-radius:99px;padding:3px}#ptr button{width:46px;height:44px;border-radius:99px;display:grid;place-items:center}#ptr svg{width:22px;height:22px}#ptr [aria-pressed=true]{background:var(--gold)}
+@media(pointer:coarse){#ptr-mouse{display:none!important}}
+.wedge{appearance:none;-webkit-appearance:none;width:150px;height:50px;margin:0;padding:0 14px;border-radius:99px;cursor:pointer;touch-action:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 122 14' preserveAspectRatio='none'%3E%3Cpath d='M2 6 115 1a6 6 0 0 1 0 12L2 8a1 1 0 0 1 0-2Z' fill='%23d3d3cb'/%3E%3C/svg%3E") center/calc(100% - 28px) 14px no-repeat var(--card)}
+.wedge::-webkit-slider-runnable-track{height:50px;background:none}.wedge::-moz-range-track{height:50px;background:none}
+.wedge::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:13px;border-radius:50%;background:var(--gold);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.wedge::-moz-range-thumb{box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:var(--gold);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+#cats{display:flex;gap:4px}
+#cats button{width:52px;height:52px;border-radius:50%;border:3px solid transparent;overflow:hidden}
+#cats canvas{width:100%;height:100%;display:block}
+#cats [aria-pressed=true]{border-color:var(--gold);background:var(--card)}
+#dock{overflow-x:auto;scrollbar-width:none}
+#dock ul{list-style:none;margin:0 auto;padding:0 max(12px,1.6vw) 24px;display:flex;justify-content:space-between;width:max-content;min-width:min(100%,1280px)}
+#dock button{display:grid;justify-items:center;width:80px;font-size:15px;color:var(--soft);position:relative;border-radius:12px}
+#dock button::before{content:"";position:absolute;left:10px;right:10px;top:51px;height:18px;border-radius:50%;background:var(--gold);opacity:0}
+#dock canvas{width:80px;height:69px;position:relative}
+#dock .now{color:var(--ink);font-weight:700}#dock .now::before{opacity:1}
+#yarn{position:absolute;left:0;top:0;width:96px;height:64px;touch-action:none}
+#yarn svg{width:100%;height:100%;overflow:visible;display:block}
+/* 桌面檔案 */
+.file{position:absolute;left:0;top:0;width:112px;display:grid;justify-items:center;gap:3px;touch-action:none;cursor:default}.file:focus-visible{outline:0}
+.file .pic{padding:6px;border-radius:8px;border:1.5px solid transparent}
+.file .pic canvas{display:block;width:72px;height:58px;background:#d5dbd6;border:3px solid #fff;border-radius:3px;box-shadow:0 1px 4px rgba(0,0,0,.28)}
+.file .name{max-width:112px;padding:1px 7px;border-radius:5px;font-size:14px;text-align:center;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.file.sel .pic{background:rgba(0,0,0,.09);border-color:rgba(0,0,0,.13)}.file.sel .name{background:var(--gold)}
+.file.open .pic canvas{filter:brightness(.72)}
+.file input{width:112px;font:inherit;font-size:14px;text-align:center;padding:1px 4px;border:0;border-radius:4px;background:#fff;color:var(--ink);outline:3px solid var(--gold);user-select:text;-webkit-user-select:text}
+.ghost{opacity:.6;pointer-events:none;z-index:5}
+#band{position:absolute;border:1px solid rgba(0,0,0,.35);background:rgba(0,0,0,.07);pointer-events:none}
+#menu{position:absolute;z-index:6;width:208px;padding:5px;border-radius:11px;background:rgba(247,247,242,.94);box-shadow:0 0 0 1px rgba(0,0,0,.12),0 10px 30px rgba(0,0,0,.2)}
+#menu button{display:flex;justify-content:space-between;width:100%;padding:5px 10px;border-radius:7px;font-size:15px;text-align:left;cursor:default}
+#menu button:hover,#menu button:focus{background:var(--gold);outline:0}#menu kbd{font:inherit;opacity:.55}
+#win{position:absolute;z-index:4;left:0;top:0;width:min(440px,calc(100% - 24px));border-radius:12px;background:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.14),0 22px 60px rgba(0,0,0,.28);overflow:hidden;transform-origin:0 0}
+#bar{display:flex;align-items:center;height:42px;padding:0 13px;gap:8px;touch-action:none;cursor:default}
+#bar b{flex:1;font-weight:700;font-size:15px;text-align:center;padding-right:60px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar button{position:relative;width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.2);display:grid;place-items:center;cursor:default}
+#bar button::after{content:"";position:absolute;inset:-9px -3.5px}
+#bar svg{width:9px;height:9px;opacity:0}#bar:hover svg,#bar button:focus-visible svg{opacity:.6}
+#shot{display:block;width:100%;aspect-ratio:4/3;background:#d5dbd6}
+#win.big{width:min(calc(100% - 24px),calc((100vh - 210px)*4/3))}
+#vol{position:absolute;z-index:6;padding:8px 8px 8px 20px;border-radius:26px;background:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.1),0 10px 30px rgba(0,0,0,.18)}
+#vol label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:15px;white-space:nowrap}
+#toys{position:absolute;z-index:6;padding:12px;border-radius:22px;background:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.1),0 10px 30px rgba(0,0,0,.18);width:300px;max-width:calc(100% - 16px)}
+#toys div{display:flex;gap:6px}#toys div button{flex:1;display:grid;justify-items:center;gap:2px;padding:8px 0 9px;border-radius:14px;font-size:15px;color:var(--soft)}#toys canvas{width:64px;height:64px;opacity:.38;filter:grayscale(1)}
+#toys [aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:700}#toys [aria-pressed=true] canvas{opacity:1;filter:none}
+#toys p{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 4px 0;font-size:13px;color:var(--soft)}#toys p button{padding:6px 12px;border-radius:99px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);color:var(--ink);white-space:nowrap}
+[hidden]{display:none!important}
+@media(max-width:430px) and (pointer:fine){h1 canvas{display:none}}
+@media(max-width:520px){h1{font-size:20px}h1 canvas{width:32px;height:32px}#cats{gap:0}#cats button{width:46px;height:46px}#snd{width:44px}header{gap:4px;padding:14px 12px}}
+@media(max-width:900px){header{flex-wrap:wrap}#cats{order:10;width:100%;justify-content:flex-end}}
+@media(max-width:760px){header{flex-wrap:wrap}#size{order:9;margin-left:auto;height:44px}#size::-webkit-slider-runnable-track{height:44px}#size::-webkit-slider-thumb{margin-top:10px}}
+</style>
+</head>
+<body>
+<div id="room">
+  <header>
+    <h1><canvas id="logo" width="80" height="80" aria-hidden="true"></canvas>貓咪游標</h1>
+    <input type="range" class="wedge" id="size" min="0.5" max="2" step="0.01" value="1" aria-label="貓的大小" title="貓的大小（按兩下還原）">
+    <div id="ptr" role="group" aria-label="跟著什麼走">
+      <button type="button" id="ptr-mouse" title="滑鼠" aria-label="原本的滑鼠"><svg viewBox="0 0 24 24"><path d="M6 3v16.5l4.3-4 2.7 6 2.9-1.3-2.7-5.8H19Z" fill="#0a0a0a" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
+      <button type="button" id="ptr-laser" title="雷射點" aria-label="雷射點"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ff2626" opacity=".22"/><circle cx="12" cy="12" r="5" fill="#ff2626"/><circle cx="12" cy="12" r="1.7" fill="#fff"/></svg></button>
+      <button type="button" id="ptr-free" title="自由活動：不跟滑鼠，可以把牠拎起來" aria-label="自由活動"><svg viewBox="0 0 24 24" fill="#0a0a0a"><ellipse cx="12" cy="16" rx="5.2" ry="4.3"/><ellipse cx="5.2" cy="11" rx="2" ry="2.7" transform="rotate(-24 5.2 11)"/><ellipse cx="18.8" cy="11" rx="2" ry="2.7" transform="rotate(24 18.8 11)"/><ellipse cx="9.2" cy="6.6" rx="2.1" ry="2.9"/><ellipse cx="14.8" cy="6.6" rx="2.1" ry="2.9"/></svg></button>
+    </div>
+    <button type="button" id="snd" aria-label="聲音大小" title="聲音大小" aria-pressed="true" aria-expanded="false" aria-controls="vol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" fill="currentColor" stroke-linejoin="round"/><path class="w" d="M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="x" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+    <button type="button" id="toybox" aria-label="玩具" title="玩具" aria-expanded="false" aria-controls="toys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 14.5h8v6h-8zM12.5 14.5h8v6h-8zM8 8.5h8v6H8z"/><circle cx="12" cy="4.6" r="1.6" fill="currentColor"/></svg></button>
+    <div id="cats" role="group" aria-label="選一隻動物"></div>
+  </header>
+  <div id="file" class="file" role="button" tabindex="0"><div class="pic"><canvas width="144" height="116"></canvas></div><span class="name"></span></div>
+  <div id="win" role="dialog" aria-labelledby="win-name" hidden>
+    <div id="bar">
+      <button type="button" id="w-close" aria-label="關閉" style="background:#ff5f57"><svg viewBox="0 0 10 10" stroke="#000" stroke-width="1.5"><path d="m2 2 6 6m0-6-6 6"/></svg></button>
+      <button type="button" id="w-min" aria-label="縮回檔案" style="background:#febc2e"><svg viewBox="0 0 10 10" stroke="#000" stroke-width="1.6"><path d="M1.5 5h7"/></svg></button>
+      <button type="button" id="w-big" aria-label="放大或還原" style="background:#28c840"><svg viewBox="0 0 10 10" stroke="#000" stroke-width="1.6"><path d="M1.5 5h7M5 1.5v7"/></svg></button>
+      <b id="win-name"></b>
+    </div>
+    <canvas id="shot" width="1200" height="900" role="img" aria-label="貓咪的照片"></canvas>
+  </div>
+  <nav id="dock" aria-label="貓咪會做的事"><ul></ul></nav>
+  <button type="button" id="yarn" aria-label="拖拉毛線球"><svg viewBox="0 0 96 64">
+    <ellipse cx="42" cy="55" rx="28" ry="6" fill="#000" opacity=".12"/>
+    <path id="s1" d="M34 54q12 8 24 2t30 0" fill="none" stroke="#f7f7f2" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="32" cy="31" r="28" fill="#f7f7f2"/>
+    <path d="M34 54q12 8 24 2t30 0" fill="none" stroke="#e2b54e" stroke-width="3" stroke-linecap="round"/>
+    <g id="ball"><circle cx="32" cy="31" r="24" fill="#e2b54e"/><path d="M12 22Q28 10 46 13M9 29Q28 14 51 18M9 36Q24 22 40 20M20 52Q22 32 55 26M27 54Q30 38 55 33M36 54Q39 44 53 41M13 44Q17 34 28 29" fill="none" stroke="#a87b1f" stroke-width="2.1" stroke-linecap="round"/></g></svg></button>
+  <div id="vol" role="group" aria-label="聲音大小" hidden>
+    <label>打擊聲<input type="range" class="wedge" id="vol-hit" min="0" max="1" step="0.01"></label>
+    <label>叫聲<input type="range" class="wedge" id="vol-voice" min="0" max="1" step="0.01"></label>
+  </div>
+  <div id="toys" role="group" aria-label="玩具" hidden>
+    <div><button type="button" id="toy-ball"><canvas width="128" height="128" aria-hidden="true"></canvas>毛線球</button><button type="button" id="toy-tower"><canvas width="128" height="128" aria-hidden="true"></canvas>積木塔</button><button type="button" id="toy-mouse"><canvas width="128" height="128" aria-hidden="true"></canvas>老鼠車</button></div>
+    <p>在玩具上按兩下右鍵可以復原<button type="button" id="toy-fix">全部復原</button></p>
+  </div>
+  <div id="menu" role="menu" hidden>
+    <button type="button" role="menuitem" id="m-open">打開</button>
+    <button type="button" role="menuitem" id="m-look">快速查看<kbd>空白鍵</kbd></button>
+    <button type="button" role="menuitem" id="m-name">重新命名<kbd>return</kbd></button>
+  </div>
+</div>
+<script src="cat-sounds.js"></script>
+<script src="cat-cursor.js"></script>
+<script src="cat-toys.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s), { Cat, CATS } = CatCursor, kinds = Object.keys(CATS);
+const store = { get(k, d) { try { return localStorage.getItem('cat-' + k) || d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('cat-' + k, v); } catch (e) { } } };
+let kind = kinds.includes(store.get('kind')) ? store.get('kind') : 'black';
+const room = $('#room'), yarn = $('#yarn');
+const big = Math.max(.5, Math.min(2, +store.get('size') || 1));
+let toys = null; const onUI = e => e.target.closest && e.target.closest('header,button:not(#yarn),#win,#menu,#vol,#toys,.file,#dock');
+const cur = CatCursor.start({ skip: e => toys && !onUI(e) && (e.button === 0 ? toys.hit(e.clientX, e.clientY) && !e.target.closest('#yarn') : e.button === 2 && (toys.hit(e.clientX, e.clientY) || e.target.closest('#yarn'))), area: () => [60, 170, innerWidth - 60, $('#dock').offsetTop - 30], cat: kind, size: big, volume: { hit: store.get('vol-hit', .7), voice: store.get('vol-voice', .7) }, sound: store.get('sound', 'on') === 'on', x: innerWidth / 2, y: innerHeight * .47, intro: Math.max(1.01, Math.min(3.4, innerWidth / 210, innerHeight / 230) / big) });
+room.addEventListener('contextmenu', e => e.preventDefault());
+room.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
+
+/* 選貓 */
+function paint(cv, cat, x, y, s, shadow = true) { const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(2, 0, 0, 2, x * 2, y * 2); cat.draw(c, s, { shadow }); }
+$('#cats').innerHTML = kinds.map(k => `<button type="button" id="pick-${k}" aria-label="${CATS[k].name}" title="${CATS[k].name}"><canvas width="92" height="92"></canvas></button>`).join('');
+for (const k of kinds) { const b = $('#pick-' + k); paint(b.firstChild, Cat.pose(k, 'sit', .5, Math.PI * .6), k === 'pangolin' ? 22 : 23, k === 'pangolin' ? 60 : 65, .66, false); b.onclick = () => { kind = k; store.set('kind', k); cur.setCat(k); mark(); }; }
+function mark() {
+  for (const k of kinds) $('#pick-' + k).setAttribute('aria-pressed', k === kind);
+  paint($('#logo'), Cat.pose(kind, 'sit', .5, Math.PI * .6), 20, 46, .46, false);
+  paint($('#file canvas'), Cat.pose(kind, 'sit', .5, Math.PI * .6), 34, 51, .4); paint($('#shot'), Cat.pose(kind, 'sit', .5, Math.PI * .6), 285, 390, 2.9);
+  for (const [a, , t, h] of acts) paint($('#do-' + a).firstChild, Cat.pose(kind, a === 'toy' ? 'left' : a, t, h), a === 'toy' ? 50 : a === 'dizzy' ? 42 : a === 'meow' ? 46 : 43, a === 'sleep' ? 62 : 66, (a === 'meow' ? .44 : .5) * (CATS[kind].body ? .86 : 1));
+  { const c = $('#do-toy').firstChild.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.lineWidth = 3; c.strokeStyle = '#f7f7f2'; c.fillStyle = '#e2b54e'; c.beginPath(); c.arc(13, 60, 8.5, 0, 7); c.stroke(); c.fill(); c.strokeStyle = '#a87b1f'; c.lineWidth = 1.2; for (const k of [-3, 1, 5]) { c.beginPath(); c.arc(13 + k, 72, 13, 4.1, 5.2); c.stroke(); } }
+}
+
+/* 動作列：會亮出貓現在正在做的事 */
+const D = Math.PI * .75, acts = [['walk', '移動', 1.2, D], ['left', '左鍵', .06, D], ['right', '右鍵', .06, D], ['both', '中鍵', .065, D], ['drag', '拖毛線球', .3, D], ['load', '載入中', .5, Math.PI * .68], ['roll', '滾輪', .35, D], ['meow', '按 M 鍵', .5, D], ['toy', '打字', .13, D], ['purr', '輕輕搖', 1, Math.PI / 2], ['dizzy', '用力搖', 2.3, Math.PI * .9], ['sleep', '休息', 1.2, Math.PI * .95]];
+const same = { held: 'drag', run: 'walk', lie: 'sleep', wake: 'sleep' };
+$('#dock ul').innerHTML = acts.map(([a, n]) => `<li><button type="button" id="do-${a}"><canvas width="176" height="152" aria-hidden="true"></canvas>${n}</button></li>`).join('');
+for (const [a] of acts) $('#do-' + a).onclick = () => a === 'toy' ? (toy.show = performance.now() + 5500) : cur.play(a, { walk: 1.8, drag: 1.8, load: 3.2, roll: 2.4, sleep: 6.6 }[a]);
+let lit = '';
+function light() { const a = toy.on || toy.typing ? 'toy' : same[cur.cat.act] || cur.cat.act; if (a === lit) return; $('#dock .now')?.classList.remove('now'); if (acts.some(x => x[0] === a)) $('#do-' + a).classList.add('now'); lit = a; }
+
+/* 滑鼠或雷射點 */
+const aim = v => { cur.setPointer(v); cur.setFree(v === 'free'); store.set('pointer', v); for (const k of ['mouse', 'laser', 'free']) $('#ptr-' + k).setAttribute('aria-pressed', k === v); };
+for (const k of ['mouse', 'laser', 'free']) $('#ptr-' + k).onclick = () => aim(k);
+aim(['laser', 'free'].includes(store.get('pointer')) ? store.get('pointer') : matchMedia('(pointer:coarse)').matches ? 'laser' : 'mouse');
+
+/* 大小 */
+const size = $('#size'), fitCat = v => { size.value = v; cur.setSize(v); store.set('size', v); size.setAttribute('aria-valuetext', Math.round(v * 100) + '%'); };
+size.oninput = () => fitCat(Math.abs(size.value - 1) < .035 ? 1 : +size.value); size.ondblclick = () => fitCat(1); fitCat(big); // 靠近原本大小時會吸住
+
+/* 聲音 */
+const snd = $('#snd'); 
+const vol = $('#vol'), heard = () => { const v = cur.sound.vol, on = cur.sound.on && v.hit + v.voice > 0; snd.setAttribute('aria-pressed', on); return on; };
+for (const k of ['hit', 'voice']) {
+  const s = $('#vol-' + k); s.value = cur.sound.on ? cur.sound.vol[k] : 0;
+  s.oninput = () => { if (!cur.sound.on) { cur.setSound(true); store.set('sound', 'on'); for (const o of ['hit', 'voice']) { cur.sound.vol[o] = +$('#vol-' + o).value; store.set('vol-' + o, cur.sound.vol[o]); } } cur.setVolume(k, s.value); store.set('vol-' + k, s.value); heard(); };
+}
+const showVol = on => { vol.hidden = !on; snd.setAttribute('aria-expanded', on); if (!on) return; const r = snd.getBoundingClientRect(); vol.style.top = r.bottom + 6 + 'px'; vol.style.left = Math.max(8, Math.min(room.clientWidth - vol.offsetWidth - 8, r.left + r.width / 2 - vol.offsetWidth / 2)) + 'px'; };
+snd.onclick = () => showVol(vol.hidden); heard();
+addEventListener('pointerdown', e => { if (!vol.hidden && !e.target.closest('#vol,#snd')) showVol(false); }); addEventListener('resize', () => showVol(false));
+addEventListener('keydown', e => { if (e.key === 'Escape' && !vol.hidden) { showVol(false); snd.focus(); } });
+
+/* 毛線球：拖著走，放手會滾出去 */
+const ball = { x: 0, y: 0, vx: 0, vy: 0, a: 0, held: false };
+const nest = () => [room.clientWidth * .72 - 30, room.clientHeight * .65], place = () => { [ball.x, ball.y] = nest(); ball.vx = ball.vy = 0; }; place();
+const hand = { x: 0, y: 0, vx: 0, vy: 0, t: 0, dx: 0, dy: 0 };
+addEventListener('pointermove', e => { const t = performance.now(), d = Math.max(8, t - hand.t) / 1000, k = Math.min(1, d * 18); hand.vx += ((e.clientX - hand.x) / d - hand.vx) * k; hand.vy += ((e.clientY - hand.y) / d - hand.vy) * k; hand.x = e.clientX; hand.y = e.clientY; hand.t = t; }, { passive: true });
+yarn.addEventListener('pointerdown', e => { if (e.button) return; ball.held = true; ball.back = false; ball.free = false; hand.x = e.clientX; hand.y = e.clientY; hand.vx = hand.vy = 0; hand.dx = ball.x - e.clientX; hand.dy = ball.y - e.clientY; yarn.setPointerCapture(e.pointerId); cur.drag(() => { carry(); return { x: ball.x + 32, y: ball.y + 31, r: 24 }; }); });
+const drop = () => { if (!ball.held) return; ball.held = false; cur.drag(false); const m = v => Math.max(-1500, Math.min(1500, v)), live = performance.now() - hand.t < 90; ball.vx = live ? m(hand.vx) : 0; ball.vy = live ? m(hand.vy) : 0; ball.free = Math.hypot(ball.vx, ball.vy) > 120; ball.thrown = performance.now(); };
+for (const e of ['pointerup', 'pointercancel', 'lostpointercapture']) yarn.addEventListener(e, drop);
+yarn.addEventListener('keydown', e => { const d = { ArrowLeft: [-500, 0], ArrowRight: [500, 0], ArrowUp: [0, -400], ArrowDown: [0, 400] }[e.key]; if (d) { e.preventDefault(); [ball.vx, ball.vy] = d; ball.free = true; ball.thrown = performance.now(); } });
+addEventListener('resize', () => { if (!ball.held) place(); });
+const pen = () => [room.clientWidth - 64, 80, room.clientHeight - $('#dock').offsetHeight - 60];
+function carry() { const [W, top, H] = pen(); ball.x = Math.max(0, Math.min(W, hand.x + hand.dx)); ball.y = Math.max(top, Math.min(H, hand.y + hand.dy)); }
+let rolled = 0, front = false, over = false;
+const onBall = () => !ball.off && Math.hypot(hand.x - ball.x - 32, hand.y - ball.y - 31) < 32;
+// 毛線球和貓的碰撞：貓撞到就把球踢走，揮掌會拍飛，球撞到貓會彈開；球靠牆推不動時換貓被擋住
+function collide(W, top, H) {
+  const T = cur.tilt, gx = () => ball.x + 32, gy = () => ball.y + 55, keep = () => { ball.x = Math.max(0, Math.min(W, ball.x)); ball.y = Math.max(top, Math.min(H, ball.y)); };
+  const hit = !ball.held && !ball.back && !ball.off && cur.bump(gx(), gy(), 24);
+  if (hit) {
+    let { nx, ny } = hit; const sp = Math.hypot(hit.vx, hit.vy);
+    if (sp > 60) { const k = Math.min(.7, sp / 900); nx += hit.vx / sp * k; ny += hit.vy / sp * k; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; } // 跑著踢，球往前滾
+    const steady = onBall() && !hit.strike; // 滑鼠停在球上：球穩住讓你抓，貓在旁邊停下
+    if (!steady) { ball.x += nx * hit.depth; ball.y += ny * hit.depth * T; keep(); }
+    let vx = ball.vx, vy = ball.vy / T; const rel = (vx - hit.vx) * nx + (vy - hit.vy) * ny;
+    if (hit.depth && rel < 0 && !steady) { vx -= rel * 1.2 * nx; vy -= rel * 1.2 * ny; }
+    if (hit.strike && toy.on) { // 自己玩：輕輕拍，方向偏向空曠的地方
+      const a = Math.atan2((top + H) / 2 - ball.y, W / 2 - ball.x), v = 420 + Math.random() * 260, s = Math.random() * 1.6 - .8; let c = hit.hx + Math.cos(a) * .7, d = hit.hy + Math.sin(a) * .7; const l = Math.hypot(c, d) || 1; c /= l; d /= l; if (vx * c + vy * d < v * .6) { vx = (c * Math.cos(s) - d * Math.sin(s)) * v; vy = (c * Math.sin(s) + d * Math.cos(s)) * v; }
+    } else if (hit.strike) { const go = 760 - (vx * hit.hx + vy * hit.hy); if (go > 0) { vx += go * hit.hx; vy += go * hit.hy; } }
+    const l = Math.hypot(vx, vy), m = l > 1150 ? 1150 / l : 1; ball.vx = vx * m; ball.vy = vy * m * T;
+    const left = cur.bump(gx(), gy(), 24); if (left && left.depth > 1) cur.push(-left.nx, -left.ny, left.depth); // 球已經頂到邊，貓過不去
+  }
+  // 誰站得比較前面，就畫在前面
+  const f = cur.behind(gx(), gy()); if (f !== front) { front = f; yarn.style.zIndex = f ? 2147483645 : ''; }
+  over = f && (ball.held || Math.hypot(hand.x + 5 - ball.x - 32, hand.y + 9 - ball.y - 31) < 44);
+}
+// 滑鼠停著、正在打字時，貓自己去玩球：跑過去拍一下，追上再拍；一動滑鼠就回來
+const toy = { on: false, typing: false, key: -1e9, show: 0, hit: 0, x: 0, y: 0 }; // x、y：最後一次打字時滑鼠在哪
+addEventListener('keydown', e => { if (!/^(Shift|Control|Alt|Meta|CapsLock|Escape|Tab)$/.test(e.key) && !e.metaKey && !e.ctrlKey) { toy.key = performance.now(); toy.x = hand.x; toy.y = hand.y; } }, true);
+addEventListener('pointerdown', () => { toy.key = -1e9; }, true);
+function playBall() {
+  const now = performance.now(); if (toy.typing && Math.hypot(hand.x - toy.x, hand.y - toy.y) > 90) toy.key = -1e9; // 真的去用滑鼠才回來，手碰到一下不算
+  const can = !ball.held && !toys.held && !cur.clinging && !cur.carrying, show = now < toy.show; toy.typing = can && !cur.free && now - toy.key < (toy.typing ? 12000 : 2500) && (toy.typing || now - hand.t > 600);
+  const pick = toys.play(can && (show || toy.typing || cur.mood === 'play')); toy.on = can && !ball.off && (show || pick === 'ball'); if (!toy.on) return; // 玩哪個玩具由 toys 輪流決定
+  const p = cur.pos, x = ball.x + 32, y = ball.y + 51, near = Math.hypot(p.x - x, (p.y - y) / cur.tilt) < 26 + 34 * cur.size, slow = Math.hypot(ball.vx, ball.vy) < 90;
+  if (near && slow && now - toy.hit > 750 && !/^(wake|swap|dizzy)$/.test(cur.cat.act)) { toy.hit = now; cur.play(['left', 'right', 'left', 'right', 'both'][Math.random() * 5 | 0]); }
+}
+function roll(dt) {
+  const [W, top, H] = pen();
+  if (ball.held) carry();
+  else if (ball.back) { const [x, y] = nest(), k = 1 - Math.exp(-dt * 8); ball.x += (x - ball.x) * k; ball.y += (y - ball.y) * k; ball.vx = ball.vy = 0; if (Math.hypot(x - ball.x, y - ball.y) < 1) ball.back = false; }
+  else {
+    ball.x += ball.vx * dt; ball.y += ball.vy * dt; const f = Math.exp(-dt * 1.8); ball.vx *= f; ball.vy *= f;
+    if (ball.x < 0 || ball.x > W) { ball.vx *= -.7; ball.x = Math.max(0, Math.min(W, ball.x)); }
+    if (ball.y < top || ball.y > H) { ball.vy *= -.7; ball.y = Math.max(top, Math.min(H, ball.y)); }
+  }
+  collide(W, top, H);
+  if (ball.free && (Math.hypot(ball.vx, ball.vy) < 25 || performance.now() - ball.thrown > 4000)) ball.free = false;
+  playBall(); const prey = toys.frame(dt); cur.over(over || toys.over()); room.style.cursor = toys.held ? 'grabbing' : toys.hit(hand.x, hand.y) ? 'grab' : '';
+  cur.lure(toy.on ? { x: ball.x + 32, y: ball.y + 51, pace: 620 } : toys.pick && prey ? prey : ball.free || onBall() && !cur.free ? { x: ball.x + 32, y: ball.y + 51 } : prey); // 丟出去的毛線球，貓會去追
+  ball.a += (ball.x - rolled) / 24 * 57.3; rolled = ball.x; yarn.style.transform = `translate(${ball.x}px,${ball.y}px)`; $('#ball').setAttribute('transform', `rotate(${ball.a % 360} 32 31)`);
+}
+/* 積木塔和老鼠車（cat-toys.js） */
+toys = CatToys.start({
+  cur, hand, root: room, on: { tower: store.get('toy-tower', 'on') === 'on', mouse: store.get('toy-mouse', 'on') === 'on' }, pen: () => [16, $('header').offsetHeight + 30, room.clientWidth - 16, $('#dock').offsetTop - 14],
+  ball: { get: () => ball.off || ball.held || ball.back ? null : { x: ball.x + 32, y: ball.y + 55, vx: ball.vx, vy: ball.vy }, slow(k) { ball.vx *= k; ball.vy *= k; }, home() { ball.back = true; ball.free = false; } }
+});
+addEventListener('pointerdown', e => { // 比畫面上其他東西先收到
+  if (onUI(e)) return; const x = hand.x = e.clientX, y = hand.y = e.clientY, yarnAt = e.target.closest('#yarn'); hand.t = performance.now();
+  if (e.button === 2 ? toys.right(x, y, yarnAt && 'ball') : e.button === 0 && !yarnAt && !cur.carrying && toys.down(x, y)) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => toys.up(), true);
+const box = $('#toys'), chest = $('#toybox'), showToys = v => { box.hidden = !v; chest.setAttribute('aria-expanded', v); if (!v) return; const r = chest.getBoundingClientRect(); box.style.top = r.bottom + 6 + 'px'; box.style.left = Math.max(8, Math.min(room.clientWidth - box.offsetWidth - 8, r.left + r.width / 2 - box.offsetWidth / 2)) + 'px'; };
+chest.onclick = () => showToys(box.hidden); $('#toy-fix').onclick = () => { for (const k of ['ball', 'tower', 'mouse']) toys.restore(k); };
+addEventListener('pointerdown', e => { if (!box.hidden && !e.target.closest('#toys,#toybox')) showToys(false); }, true); addEventListener('resize', () => showToys(false)); addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { showToys(false); chest.focus(); } });
+const own = (k, v) => { $('#toy-' + k).setAttribute('aria-pressed', v); if (k !== 'ball') return toys.set(k, v); ball.off = !v; yarn.hidden = !v; if (!v) { drop(); ball.free = false; } };
+for (const k of ['ball', 'tower', 'mouse']) { let v = store.get('toy-' + k, 'on') === 'on'; own(k, v); $('#toy-' + k).onclick = () => { v = !v; store.set('toy-' + k, v ? 'on' : 'off'); own(k, v); }; }
+{ const pic = k => { const c = $('#toy-' + k + ' canvas').getContext('2d'); c.scale(2, 2); return c; }; let c = pic('tower'); c.translate(32, 57); c.scale(.56, .56); CatToys.drawBlocks(c, CatToys.build(0, 0), CatToys.HOME); c = pic('mouse'); c.translate(33, 53); c.scale(1.3, 1.3); CatToys.drawMouse(c, { h: .75, v: 0, key: .4 }, .4); c = pic('ball'); const i = new Image(); i.onload = () => c.drawImage(i, 0, 5, 84, 56); i.src = 'data:image/svg+xml,' + encodeURIComponent($('#yarn svg').outerHTML.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="64"')); }
+
+/* 桌面檔案：照 Mac 的習慣操作 */
+const file = $('#file'), label = $('#file .name'), win = $('#win'), menu = $('#menu'), W = 112, HT = 104;
+const calm = matchMedia('(prefers-reduced-motion:reduce)'), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const doc = { x: 0, y: 0, name: store.get('file', '貓咪.png'), sel: false, open: false, edit: false, tap: 0, wait: 0 };
+const area = () => ({ top: $('header').offsetHeight, right: room.clientWidth, bottom: $('#dock').offsetTop });
+function put(x, y) { const a = area(); doc.x = clamp(x, 4, a.right - W - 4); doc.y = clamp(y, a.top, Math.max(a.top, a.bottom - HT - 4)); file.style.transform = `translate(${doc.x}px,${doc.y}px)`; }
+function title() { label.textContent = $('#win-name').textContent = doc.name; file.setAttribute('aria-label', doc.name + '，雙擊打開，空白鍵快速查看，Enter 重新命名'); }
+function select(v) { doc.sel = v; file.classList.toggle('sel', v); if (!v) clearTimeout(doc.wait); }
+const spot = store.get('file-at', '').split(',').map(Number); title(); spot.length === 2 && spot.every(isFinite) ? put(spot[0] * innerWidth, spot[1] * innerHeight) : put(room.clientWidth - W - 22, 100);
+const fly = (el, from, to, ms = 230) => calm.matches ? Promise.resolve() : el.animate([from, to], { duration: ms, easing: 'cubic-bezier(.2,.8,.25,1)' }).finished.catch(() => { });
+
+// 打開與收起：從檔案的位置放大、縮回
+const at = { x: 0, y: 0 }, seat = () => { const a = area(); at.x = clamp(at.x, 60 - win.offsetWidth, a.right - 60); at.y = clamp(at.y, 6, Math.max(6, a.bottom - 42)); win.style.transform = `translate(${at.x}px,${at.y}px)`; };
+const small = () => ({ transform: `translate(${doc.x + 20}px,${doc.y + 8}px) scale(${72 / win.offsetWidth})`, opacity: .2 }), full = () => ({ transform: win.style.transform, opacity: 1 });
+const middle = () => { at.x = (room.clientWidth - win.offsetWidth) / 2; at.y = Math.max(12, (area().bottom - win.offsetHeight) / 2 + 10); seat(); };
+function openWin() { if (doc.open) return; doc.open = true; win.classList.remove('big'); win.hidden = false; file.classList.add('open'); middle(); fly(win, small(), full()); }
+async function closeWin() { if (!doc.open) return; doc.open = false; if (win.contains(document.activeElement)) file.focus({ preventScroll: true }); await fly(win, full(), small(), 190); if (!doc.open) { win.hidden = true; file.classList.remove('open'); } }
+$('#w-close').onclick = $('#w-min').onclick = closeWin;
+const zoomWin = () => { const a = full(), w = win.offsetWidth; win.classList.toggle('big'); middle(); fly(win, { transform: `${a.transform} scale(${w / win.offsetWidth})` }, { transform: win.style.transform }); };
+$('#w-big').onclick = zoomWin;
+$('#bar').addEventListener('dblclick', e => { if (!e.target.closest('button')) zoomWin(); });
+$('#bar').addEventListener('pointerdown', e => {
+  if (e.button || e.target.closest('button')) return; const bar = e.currentTarget, dx = at.x - e.clientX, dy = at.y - e.clientY; bar.setPointerCapture(e.pointerId); let on = null;
+  const move = v => { at.x = v.clientX + dx; at.y = v.clientY + dy; seat(); if (!on) cur.drag(() => on); on = { x: at.x - dx, y: at.y - dy, r: 12 }; }, end = () => { cur.drag(false); bar.removeEventListener('pointermove', move); bar.removeEventListener('lostpointercapture', end); };
+  bar.addEventListener('pointermove', move); bar.addEventListener('lostpointercapture', end);
+});
+
+// 重新命名：只選檔名，不選副檔名
+function rename() {
+  if (doc.edit) return; doc.edit = true; select(true); const box = document.createElement('input'), dot = doc.name.lastIndexOf('.'); box.value = doc.name; box.maxLength = 40; box.spellcheck = false; box.setAttribute('aria-label', '檔案名稱'); label.hidden = true; file.append(box); box.focus({ preventScroll: true }); box.setSelectionRange(0, dot > 0 ? dot : box.value.length);
+  const done = keep => { if (!doc.edit) return; doc.edit = false; const back = document.activeElement === box; let v = box.value.trim().replace(/[/:]/g, '-'); if (keep && v.replace(/\.png$/i, '')) { if (!/\.png$/i.test(v)) v += '.png'; doc.name = v; store.set('file', v); title(); } box.remove(); label.hidden = false; if (back) file.focus({ preventScroll: true }); };
+  box.onkeydown = e => { e.stopPropagation(); if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Enter') { e.preventDefault(); done(true); } if (e.key === 'Escape') done(false); };
+  box.onblur = () => done(true);
+}
+
+// 點選、雙擊、拖曳（原檔留在原地，半透明的分身跟著滑鼠）
+let haul = null;
+file.addEventListener('pointerdown', e => {
+  if (doc.edit) return; clearTimeout(doc.wait); const was = doc.sel; select(true); if (e.button) return;
+  haul = { id: e.pointerId, sx: e.clientX, sy: e.clientY, dx: doc.x - e.clientX, dy: doc.y - e.clientY, was, onName: e.target === label, ghost: null }; file.setPointerCapture(e.pointerId);
+});
+file.addEventListener('pointermove', e => {
+  if (!haul) return; haul.x = e.clientX + haul.dx; haul.y = e.clientY + haul.dy; haul.py = e.clientY;
+  if (!haul.ghost) {
+    if (Math.hypot(e.clientX - haul.sx, e.clientY - haul.sy) < 5) return;
+    const g = haul.ghost = file.cloneNode(true); g.removeAttribute('id'); g.removeAttribute('tabindex'); g.setAttribute('aria-hidden', 'true'); g.classList.add('ghost'); g.querySelector('canvas').getContext('2d').drawImage($('#file canvas'), 0, 0); room.append(g); const box = haul; cur.drag(() => ({ x: box.x + 56, y: box.y + 36, r: 38 }));
+  }
+  haul.ghost.style.transform = `translate(${haul.x}px,${haul.y}px)`;
+});
+async function letGo(ok) {
+  if (!haul) return; const h = haul; haul = null; if (file.hasPointerCapture(h.id)) file.releasePointerCapture(h.id);
+  if (h.ghost) {
+    cur.drag(false); doc.tap = 0; const a = area();
+    if (ok && h.py > a.top && h.py < a.bottom) { put(h.x, h.y); store.set('file-at', [doc.x / innerWidth, doc.y / innerHeight]); } // 放在桌面上才算數，不然飛回原位
+    else { h.ghost.style.opacity = 0; await fly(h.ghost, { transform: h.ghost.style.transform, opacity: .6 }, { transform: file.style.transform, opacity: .6 }, 280); }
+    h.ghost.remove(); return;
+  }
+  if (!ok) return;
+  const now = performance.now(); if (now - doc.tap < 400) { doc.tap = 0; openWin(); return; } doc.tap = now;
+  if (h.was && h.onName) doc.wait = setTimeout(rename, 450);
+}
+file.addEventListener('pointerup', () => letGo(true)); file.addEventListener('pointercancel', () => letGo(false)); file.addEventListener('lostpointercapture', () => letGo(false));
+
+// 右鍵選單
+const hideMenu = () => { menu.hidden = true; };
+function showMenu(x, y, focus) { select(true); menu.hidden = false; menu.style.left = clamp(x, 6, room.clientWidth - menu.offsetWidth - 6) + 'px'; menu.style.top = clamp(y, 6, room.clientHeight - menu.offsetHeight - 6) + 'px'; if (focus) $('#m-open').focus(); }
+file.addEventListener('contextmenu', e => { if (doc.edit) return; const r = file.getBoundingClientRect(), key = e.button !== 2 && !e.clientX; letGo(false); showMenu(key ? r.left + 60 : e.clientX + 2, key ? r.top + 60 : e.clientY + 2, key); });
+$('#m-open').onclick = $('#m-look').onclick = () => { hideMenu(); file.focus({ preventScroll: true }); openWin(); };
+$('#m-name').onclick = () => { hideMenu(); rename(); };
+menu.addEventListener('keydown', e => { const b = [...menu.children], i = b.indexOf(document.activeElement), d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); b[(i + d + b.length) % b.length].focus(); } });
+
+// 點空白處取消選取，按住拖出選取框
+addEventListener('pointerdown', e => {
+  if (!menu.contains(e.target)) hideMenu();
+  if (!e.target.closest('#file,#menu,#win,#vol')) select(false);
+  if (e.button || e.pointerType === 'touch' || (e.target !== room && e.target !== $('header'))) return;
+  const band = document.createElement('div'), x = e.clientX, y = e.clientY; band.id = 'band'; room.append(band);
+  const move = v => { const l = Math.min(x, v.clientX), t = Math.min(y, v.clientY), w = Math.abs(v.clientX - x), h = Math.abs(v.clientY - y); band.style.cssText = `left:${l}px;top:${t}px;width:${w}px;height:${h}px`; select(l < doc.x + W - 14 && l + w > doc.x + 14 && t < doc.y + HT - 8 && t + h > doc.y + 6); };
+  const end = () => { band.remove(); removeEventListener('pointermove', move); for (const k of ['pointerup', 'pointercancel', 'blur']) removeEventListener(k, end); };
+  band.style.cssText = 'width:0;height:0;border:0'; addEventListener('pointermove', move); for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, end);
+});
+file.addEventListener('focus', () => { if (file.matches(':focus-visible')) select(true); });
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (haul) letGo(false); else if (!menu.hidden) { hideMenu(); file.focus({ preventScroll: true }); } else if (doc.open) closeWin(); return; }
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('button,input')) return;
+  if (e.key === ' ' && (doc.sel || doc.open)) { e.preventDefault(); doc.open ? closeWin() : openWin(); }
+  if (e.key === 'Enter' && doc.sel) { e.preventDefault(); rename(); }
+});
+addEventListener('resize', () => { put(doc.x, doc.y); if (doc.open) seat(); });
+
+let last = 0;
+function tick(now) { requestAnimationFrame(tick); const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; roll(dt); light(); }
+mark(); document.fonts?.ready.then(mark); requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
