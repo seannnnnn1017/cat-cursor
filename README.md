@@ -1,0 +1,43 @@
+<p align="center"><img src="icon.png" width="128" alt="貓咪游標"></p>
+
+# 貓咪游標 Cat Cursor
+
+一隻會跟著滑鼠跑的小動物，住在你的 Mac 桌面上。
+
+## 下載
+
+到 [Releases](../../releases/latest) 下載 `cat-cursor-1.0.0-mac-arm64.dmg`。
+
+- 只支援 Apple 晶片（M1 以後）的 Mac
+- 設定為 macOS 12 以上可開啟，目前只在 macOS 27 測試過
+
+## 安裝
+
+1. 打開 DMG，把「貓咪游標」拖到「應用程式」。
+2. 打開「貓咪游標」。app 沒有經過 Apple 公證，第一次會被 macOS 擋下。
+3. 到「系統設定」→「隱私權與安全性」，往下捲，按「強制打開」。之後就能正常打開。
+
+app 不會出現在 Dock，所有設定都在螢幕右上角的選單列圖示裡，結束也在那裡。
+
+## 功能
+
+- 六種動物：黑貓、賓士貓、橘貓、白鼬、雪貂、穿山甲
+- 跟著滑鼠跑、點擊時出掌、滾輪時翻滾、拖曳時黏在物件上
+- 自由活動：不跟滑鼠，自己散步、休息、玩玩具，也可以用滑鼠拎起來
+- 玩具：毛線球、積木塔、老鼠車，可以個別收起
+- 框選文字時會先到旁邊坐著
+- 可以調整大小、打擊聲和叫聲音量
+- 截圖和錄影時隱藏（預設開啟）
+
+## 隱私
+
+- 不需要任何系統授權，也不會連網。
+- 打字反應只看系統累計的按鍵次數，讀不到你按了什麼鍵。
+
+## 聲音來源
+
+[Cat Purr & Meow](https://opengameart.org/content/cat-purr-meow)，作者 Kerzoven，CC0。
+
+---
+
+**English** — A little animal that chases your mouse pointer on the Mac desktop. Apple silicon only. Download the DMG from [Releases](../../releases/latest) and drag the app to Applications. The app is not notarized, so on first launch go to System Settings → Privacy & Security and click **Open Anyway**. All settings are in the menu bar icon (menus are in Traditional Chinese).
