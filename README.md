@@ -56,6 +56,16 @@ app 不會出現在 Dock，所有設定都在螢幕右上角的選單列圖示�
 
 [Cat Purr & Meow](https://opengameart.org/content/cat-purr-meow)，作者 Kerzoven，CC0。
 
+## 授權
+
+本專案（原始碼和安裝檔）採用 [PolyForm Noncommercial 1.0.0](LICENSE.md)，**禁止商業使用**。
+
+- 可以：個人使用、學習、修改，以及免費分享原版或修改版。
+- 不可以：販售，或用在任何商業用途。
+- 分享時，請一併附上 [LICENSE.md](LICENSE.md)（或它的網址）和 [NOTICE](NOTICE) 裡的署名。
+
+以上是摘要，以 [LICENSE.md](LICENSE.md) 的英文條款為準。貓叫聲是 CC0，不受這個限制。
+
 ---
 
-**English** — A little animal that chases your mouse pointer on the Mac desktop. Apple silicon only. Download the DMG from [Releases](../../releases/latest) and drag the app to Applications. The app is not notarized, so on first launch go to System Settings → Privacy & Security and click **Open Anyway**. All settings are in the menu bar icon (menus are in Traditional Chinese). To build from source, install Rust and run `./app/build.sh`.
+**English** — A little animal that chases your mouse pointer on the Mac desktop. Apple silicon only. Download the DMG from [Releases](../../releases/latest) and drag the app to Applications. The app is not notarized, so on first launch go to System Settings → Privacy & Security and click **Open Anyway**. All settings are in the menu bar icon (menus are in Traditional Chinese). To build from source, install Rust and run `./app/build.sh`. Licensed under [PolyForm Noncommercial 1.0.0](LICENSE.md): you may use, modify and share it for noncommercial purposes only.
